@@ -1,0 +1,6 @@
+@AdherentSyncApp_HostAddress = http://localhost:5176
+
+GET {{AdherentSyncApp_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
