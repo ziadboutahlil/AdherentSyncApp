@@ -142,7 +142,7 @@ public class UpdateBeneficiaryRequest
     public RequestHeader Head { get; set; }
 
     [DataMember(Name = "body")]
-    public AddBeneficiaryBody Body { get; set; }
+    public UpdateBeneficiaryBody Body { get; set; }
 }
 [DataContract]
 public class DesactivateBeneficiaryBody
@@ -242,10 +242,10 @@ public class AddBeneficiaryResponseWrapper
 [DataContract]
 public class UpdateBeneficiaryResponse
 {
-    [DataMember]
+    [DataMember(Name = "head")]
     public ResponseHeader head { get; set; }
 
-    [DataMember]
+    [DataMember(Name = "body")]
     public object body { get; set; }
 }
 [DataContract]
@@ -259,10 +259,10 @@ public class UpdateBeneficiaryResponseWrapper
 [DataContract]
 public class DeactivateBeneficiaryResponse
 {
-    [DataMember]
+    [DataMember(Name = "head")]
     public ResponseHeader head { get; set; }
 
-    [DataMember]
+    [DataMember(Name = "body")]
     public object body { get; set; }
 }
 [DataContract]
@@ -274,10 +274,10 @@ public class DeactivateBeneficiaryResponseWrapper
 [DataContract]
 public class ActivateBeneficiaryResponse
 {
-    [DataMember]
+    [DataMember(Name = "head")]
     public ResponseHeader head { get; set; }
 
-    [DataMember]
+    [DataMember(Name = "body")]
     public object body { get; set; }
 }
 [DataContract]

@@ -11,6 +11,7 @@ using Serilog;
 using AdherentSyncApp.Helpers;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
+using WcfBeneficiaryService.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 // Force TLS 1.2
@@ -69,6 +70,11 @@ builder.Services.AddScoped<OncfConnectorJob>();
 //builder.Services.AddScoped<DeadLetterJob>();
 
 // Configure Hangfire
+builder.Services.AddDbContext<AdherentDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("AdherentDB"),
+        sqlOptions => sqlOptions.CommandTimeout(600) // No timeout
+    ));
 builder.Services.AddHangfire(config => config
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()

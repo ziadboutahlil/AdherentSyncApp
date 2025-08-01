@@ -8,28 +8,35 @@ using AdherentSyncApp.Models;
 using OncfConnector.Models;
 using System.Net.Http;
 using System.Text;
+using WcfBeneficiaryService.Data;
+using WcfBeneficiaryService.Models;
+using Azure.Core;
+using Microsoft.EntityFrameworkCore;
 
 namespace AdherentSyncApp.Jobs
 {
     public class OncfConnectorJob
     {
         private readonly IWcfRestClient _wcfRestClient;
-        private readonly IWcfRestClientSnapshot _wcfRestClientSnapshot;
+      //  private readonly IWcfRestClientSnapshot _wcfRestClientSnapshot;
         private readonly ILogger _logger;
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly AdherentDbContext _context;
         public OncfConnectorJob(
     IWcfRestClient wcfRestClient,
       IWcfRestClientSnapshot wcfRestClientSnapshot,
     ILogger<OncfConnectorJob> logger,
     IConfiguration configuration,
-    IHttpClientFactory httpClientFactory    )
+    IHttpClientFactory httpClientFactory   ,
+    AdherentDbContext context)
         {
           _wcfRestClient = wcfRestClient;
-           _wcfRestClientSnapshot = wcfRestClientSnapshot;
+        //   _wcfRestClientSnapshot = wcfRestClientSnapshot;
             _logger = logger;
             _configuration = configuration;
             _httpClientFactory = httpClientFactory;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public async Task Run(string data)
@@ -78,7 +85,7 @@ namespace AdherentSyncApp.Jobs
                 return;
             }
 
-            var wcfEndpoint = _configuration["WcfServiceSnapshotEndpoint"];
+            var wcfEndpoint = _configuration["WcfServiceEndpoint"];
             if (string.IsNullOrEmpty(wcfEndpoint))
             {
                 _logger.LogError("Endpoint WCF non configuré.");
@@ -96,6 +103,7 @@ namespace AdherentSyncApp.Jobs
 
                 object response = null;
                 object responsesnapshot = null;
+
                 switch (wcfAction)
                 {
                     case "AddBeneficiary":
@@ -121,23 +129,23 @@ namespace AdherentSyncApp.Jobs
                             }
                         }
                     };
-                        //                    response = await _wcfRestClient.PostAsync<Dictionary<string, object>, AddBeneficiaryResponseWrapper>(
+                        response = await _wcfRestClient.PostAsync<Dictionary<string, object>, AddBeneficiaryResponseWrapper>(
+    "rest/AddBeneficiary", requestPayload);
+                       // Accès aux données
+                       var responseTyped = (AddBeneficiaryResponseWrapper)response;
+                        var head = responseTyped?.AddBeneficiaryResponse?.head;
+                        _logger.LogInformation("Code erreur : {code} - Message : {msg}", head?.errorCode, head?.errorMessage);
+
+
+                        //                    responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, AddBeneficiaryResponseWrapper>(
                         //"rest/AddBeneficiary", requestPayload);
+
                         // Accès aux données
-                        //var responseTyped = (AddBeneficiaryResponseWrapper)response;
+                        //var responseTyped = (AddBeneficiaryResponseWrapper)responsesnapshot;
                         //var head = responseTyped?.AddBeneficiaryResponse?.head;
                         //_logger.LogInformation("Code erreur : {code} - Message : {msg}", head?.errorCode, head?.errorMessage);
 
 
-                        responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, AddBeneficiaryResponseWrapper>(
-    "rest/AddBeneficiary", requestPayload);
-
-                        // Accès aux données
-                        var responseTyped = (AddBeneficiaryResponseWrapper)responsesnapshot;
-                        var head = responseTyped?.AddBeneficiaryResponse?.head;
-                        _logger.LogInformation("Code erreur : {code} - Message : {msg}", head?.errorCode, head?.errorMessage);
-
-                   
                         break;
 
                     case "UpdateBeneficiary":
@@ -163,10 +171,10 @@ namespace AdherentSyncApp.Jobs
                             }
                         }
                     };
-                        //response = await _wcfRestClient.PostAsync<Dictionary<string, object>, UpdateBeneficiaryResponseWrapper>(
-                        //    "rest/UpdateBeneficiary", requestPayloadUpdate);
-                        responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, UpdateBeneficiaryResponseWrapper>(
-                          "rest/UpdateBeneficiary", requestPayloadUpdate);
+                        response = await _wcfRestClient.PostAsync<Dictionary<string, object>, UpdateBeneficiaryResponseWrapper>(
+                            "rest/UpdateBeneficiary", requestPayloadUpdate);
+                        //responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, UpdateBeneficiaryResponseWrapper>(
+                        //  "rest/UpdateBeneficiary", requestPayloadUpdate);
 
 
                         break;
@@ -194,10 +202,10 @@ namespace AdherentSyncApp.Jobs
                             }
                         }
                     };
-                        //response = await _wcfRestClient.PostAsync<Dictionary<string, object>, DeactivateBeneficiaryResponseWrapper>(
-                        //   "rest/DeactivateBeneficiary", requestPayloadDeactivate);
-                        responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, DeactivateBeneficiaryResponseWrapper>(
-                        "rest/DeactivateBeneficiary", requestPayloadDeactivate);
+                        response = await _wcfRestClient.PostAsync<Dictionary<string, object>, DeactivateBeneficiaryResponseWrapper>(
+                           "rest/DeactivateBeneficiary", requestPayloadDeactivate);
+                        //responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, DeactivateBeneficiaryResponseWrapper>(
+                        //"rest/DeactivateBeneficiary", requestPayloadDeactivate);
                         break;
 
                     case "ActivateBeneficiary":
@@ -223,16 +231,123 @@ namespace AdherentSyncApp.Jobs
                             }
                         }
                     };
-                        //response = await _wcfRestClient.PostAsync<Dictionary<string, object>, ActivateBeneficiaryResponseWrapper>(
-                        //    "rest/ActivateBeneficiary", requestPayloadActivate);
-                        responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, ActivateBeneficiaryResponseWrapper>(
-                           "rest/ActivateBeneficiary", requestPayloadActivate);
+                        response = await _wcfRestClient.PostAsync<Dictionary<string, object>, ActivateBeneficiaryResponseWrapper>(
+                            "rest/ActivateBeneficiary", requestPayloadActivate);
+                        //responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, ActivateBeneficiaryResponseWrapper>(
+                        //   "rest/ActivateBeneficiary", requestPayloadActivate);
                         break;
                 }
 
-                var responseHeader = GetResponseHeader(responsesnapshot);
+                var responseHeader = GetResponseHeader(response);
                 if (responseHeader.errorCode == 0)
                 {
+                    switch (wcfAction)
+                    {
+                        case "AddBeneficiary":
+                            var beneficiary = PayloadConverter.ConvertToOncfBeneficiary(message.payload, action, _logger);
+                            var dbBeneficiary = new Beneficiaires_ONCF_ALL
+                            {
+                                NumeroBeneficiaire = beneficiary.numerobeneficiaire,
+                                NumeroIdentite = beneficiary.numeroidentite,
+                                Civilite = beneficiary.civilite,
+                                NomFr = beneficiary.nomfr,
+                                PrenomFr = beneficiary.prenomfr,
+                                NomAr = beneficiary.nomar,
+                                PrenomAr = beneficiary.prenomar,
+                                DateNaissance = beneficiary.dateNaissance,
+                                Adresse = beneficiary.adresse,
+                                DateDebutValidite = beneficiary.dateDebutValidite,
+                                DateFinValidite = beneficiary.dateFinValidite,
+                                Email = beneficiary.email,
+                                NumeroBeneficiaireParent = beneficiary.numeroBeneficiareParent,
+                                Tel = beneficiary.tel,
+                                TypeAdherent = beneficiary.typeadherent,
+                                TypeIdentite = beneficiary.typeidentite,
+                                Ville = beneficiary.ville,
+                                Situation = "A"
+
+                            };
+                            _context.Beneficiaires_ONCF_ALL.Add(dbBeneficiary);
+                            _context.SaveChanges();
+                            break;
+                        case "UpdateBeneficiary":
+                         var beneficiaryUpdate = PayloadConverter.ConvertToOncfBeneficiaryup(message.payload, action, _logger);
+                            //var beneficiaryup = _context.Beneficiaires_ONCF_ALL
+                            //  .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryUpdate.numeroBeneficiaire);
+                            var beneficiaryup = _context.Beneficiaires_ONCF_ALL
+    .Where(b => b.NumeroBeneficiaire == beneficiaryUpdate.numeroBeneficiaire)
+    .Select(b => new Beneficiaires_ONCF_ALL
+    {
+        Id = b.Id,
+        NumeroBeneficiaire = b.NumeroBeneficiaire,
+        NumeroIdentite = b.NumeroIdentite,
+        Civilite = b.Civilite,
+        NomFr = b.NomFr,
+        PrenomFr = b.PrenomFr,
+        NomAr = b.NomAr,
+        PrenomAr = b.PrenomAr,
+        Situation = b.Situation,
+        TypeIdentite = b.TypeIdentite,
+        TypeAdherent = b.TypeAdherent,
+        Adresse = b.Adresse,
+        Ville = b.Ville,
+        Email = b.Email,
+        Tel = b.Tel,
+        NumeroBeneficiaireParent = b.NumeroBeneficiaireParent,
+
+        DateNaissance = b.DateNaissance != null ? b.DateNaissance.ToString() : null,
+        DateDebutValidite = b.DateDebutValidite != null ? b.DateDebutValidite.ToString() : null,
+        DateFinValidite = b.DateFinValidite != null ? b.DateFinValidite.ToString() : null
+    })
+    .FirstOrDefault();
+
+                            if (beneficiaryup != null)
+                            {
+
+                            beneficiaryup.NumeroIdentite = beneficiaryUpdate.numeroidentite;
+                            beneficiaryup.Civilite = beneficiaryUpdate.civilite;
+                            beneficiaryup.NomFr = beneficiaryUpdate.nomfr;
+                            beneficiaryup.PrenomFr = beneficiaryUpdate.prenomfr;
+                            beneficiaryup.NomAr = beneficiaryUpdate.nomfr;
+                            beneficiaryup.PrenomAr = beneficiaryUpdate.prenomfr;
+                            beneficiaryup.DateNaissance = beneficiaryUpdate.dateNaissance;
+                            beneficiaryup.Adresse = beneficiaryUpdate.adresse;
+                            beneficiaryup.DateDebutValidite = beneficiaryUpdate.dateDebutValidite;
+                            beneficiaryup.DateFinValidite = beneficiaryUpdate.dateFinValidite;
+                            beneficiaryup.Email = beneficiaryUpdate.email;
+                            beneficiaryup.NumeroBeneficiaireParent = beneficiaryUpdate.numeroBeneficiareParent;
+                            beneficiaryup.Tel = beneficiaryUpdate.tel;
+                            beneficiaryup.TypeAdherent = beneficiaryUpdate.typeadherent;
+                            beneficiaryup.TypeIdentite = beneficiaryUpdate.typeidentite;
+                            beneficiaryup.Ville = beneficiaryUpdate.ville;
+                            beneficiaryup.Situation = "A";
+                            _context.SaveChanges();
+
+                            }
+                            break;
+                        case "DeactivateBeneficiary":
+                            var beneficiaryDeactivate = PayloadConverter.ConvertToOncfBeneficiarydesactivate(message.payload, action, _logger);
+                            var beneficiarydes = _context.Beneficiaires_ONCF_ALL
+                              .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryDeactivate.NumeroBeneficiaire);
+                            if(beneficiarydes != null)
+                            {
+                                beneficiarydes.Situation = "D"; // Désactivation
+                                _context.SaveChanges();
+                            }
+
+                                break;
+                        case "ActivateBeneficiary":
+                            var beneficiaryActivate = PayloadConverter.ConvertToOncfBeneficiaryactivate(message.payload, action, _logger);
+                            var beneficiaryact = _context.Beneficiaires_ONCF_ALL
+                          .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryActivate.NumeroBeneficiaire);
+                            if (beneficiaryact != null)
+                            {
+                                beneficiaryact.Situation = "A"; // Désactivation
+                                _context.SaveChanges();
+                            }
+                            break;
+
+                    }
                     _logger.LogInformation("Requête WCF réussie pour {Action} : {NumeroAdherent}", action, numeroAdherentProp.GetString());
                     var responseMessage = new ResponseMessage
                     {

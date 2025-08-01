@@ -30,10 +30,10 @@ namespace OncfConnector.Models
        
 
                 // Pour ajout/modification, conversion complète
-                beneficiary.nomfr = payload.GetProperty("Nom").GetString();
-                beneficiary.prenomfr = payload.GetProperty("Prenom").GetString();
-                beneficiary.nomar = payload.GetProperty("NomArabe").GetString();
-                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString();
+                beneficiary.nomfr = payload.GetProperty("Nom").GetString()?.TrimStart(); ;
+                beneficiary.prenomfr = payload.GetProperty("Prenom").GetString()?.TrimStart(); ;
+                beneficiary.nomar = payload.GetProperty("NomArabe").GetString()?.TrimStart(); ;
+                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart(); ;
 
                 // Civilite (convertir l'ID en code ONCF si nécessaire)
                 beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
@@ -92,7 +92,7 @@ namespace OncfConnector.Models
                     // Pour les ayants droit (conjoint/enfant)
                     if (beneficiary.typeadherent == "2" || beneficiary.typeadherent == "3")
                     {
-                        beneficiary.numeroBeneficiareParent = payload.GetProperty("NumeroAdherentParent").GetString();
+                        beneficiary.numeroBeneficiareParent = payload.GetProperty("NumeroAdherentParent").GetString()?.Replace("/", "");
                     }
 
                     // Dates de validité
@@ -168,13 +168,13 @@ namespace OncfConnector.Models
                 }
 
                 // Pour ajout/modification, conversion complète
-                beneficiary.nomfr = payload.GetProperty("Nom").GetString();
-                beneficiary.prenomfr = payload.GetProperty("Prenom").GetString();
-                beneficiary.nomar = payload.GetProperty("NomArabe").GetString();
-                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString();
+                beneficiary.nomfr = payload.GetProperty("Nom").GetString()?.TrimStart(); ;
+                beneficiary.prenomfr = payload.GetProperty("Prenom").GetString()?.TrimStart(); ;
+                beneficiary.nomar = payload.GetProperty("NomArabe").GetString()?.TrimStart(); ;
+                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart();
 
                 // Civilite (convertir l'ID en code ONCF si nécessaire)
-                beneficiary.civilite = payload.GetProperty("CiviliteID").GetInt32().ToString();
+                beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
 
                 // Date de naissance
                 if (payload.TryGetProperty("DateNaissance", out var dateNaissanceProp) &&
@@ -218,7 +218,7 @@ namespace OncfConnector.Models
                 // Pour les ayants droit (conjoint/enfant)
                 if (beneficiary.typeadherent == "2" || beneficiary.typeadherent == "3")
                 {
-                    beneficiary.numeroBeneficiareParent = payload.GetProperty("NumeroAdherentParent").GetString();
+                    beneficiary.numeroBeneficiareParent = payload.GetProperty("NumeroAdherentParent").GetString()?.Replace("/", "");
                 }
 
                 // Dates de validité

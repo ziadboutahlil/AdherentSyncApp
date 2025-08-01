@@ -29,7 +29,7 @@ namespace OncfConnector.Models
             if (_httpClient.BaseAddress == null)
             {
 
-                _httpClient.BaseAddress = new Uri("https://41.137.246.219:8446/ONCF_Proxy_Client_Gateway/ProxyService.svc");
+                _httpClient.BaseAddress = new Uri("https://41.137.246.219:8445/ONCF_Proxy_Client_Gateway/ProxyService.svc");
             }
 
             _config = config;
