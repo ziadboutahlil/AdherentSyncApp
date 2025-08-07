@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace OncfConnector.Models
 {
@@ -30,10 +32,10 @@ namespace OncfConnector.Models
        
 
                 // Pour ajout/modification, conversion complète
-                beneficiary.nomfr = payload.GetProperty("Nom").GetString()?.TrimStart(); ;
-                beneficiary.prenomfr = payload.GetProperty("Prenom").GetString()?.TrimStart(); ;
-                beneficiary.nomar = payload.GetProperty("NomArabe").GetString()?.TrimStart(); ;
-                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart(); ;
+                beneficiary.nomfr = payload.GetProperty("Nom").GetString()?.TrimStart(); 
+                beneficiary.prenomfr = payload.GetProperty("Prenom").GetString()?.TrimStart(); 
+                beneficiary.nomar = payload.GetProperty("NomArabe").GetString()?.TrimStart(); 
+                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart(); 
 
                 // Civilite (convertir l'ID en code ONCF si nécessaire)
                 beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
@@ -77,24 +79,26 @@ namespace OncfConnector.Models
                     }
 
                     // Adresse et ville
-                    beneficiary.adresse = payload.GetProperty("Adresse").GetString();
-                    if (payload.TryGetProperty("IdVille", out var villeId) &&
-                        villeId.ValueKind == JsonValueKind.Number &&
-                        villeId.TryGetInt32(out var villeIdValue))
-                    {
-                        beneficiary.ville = villeIdValue.ToString();
-                    }
+                    beneficiary.ville = "";
+                    beneficiary.adresse = "";
+                    beneficiary.tel = "";
 
                     // Contacts
-                    beneficiary.email = payload.GetProperty("Email").GetString();
-                    beneficiary.tel = NormalizeGsm(payload.GetProperty("GSM").GetString());
+                 //   var rawAdresse = GetSafeString(payload, "Adresse");
+                  //  beneficiary.adresse = NettoyerAdresse(rawAdresse);
 
+                    beneficiary.email = GetSafeString(payload, "Email");
+                  //  beneficiary.tel = NormalizeGsm(GetSafeString(payload, "GSM"));
                     // Pour les ayants droit (conjoint/enfant)
                     if (beneficiary.typeadherent == "2" || beneficiary.typeadherent == "3")
                     {
-                        beneficiary.numeroBeneficiareParent = payload.GetProperty("NumeroAdherentParent").GetString()?.Replace("/", "");
-                    }
+                        beneficiary.numeroBeneficiareParent = GetSafeString(payload, "NumeroAdherentParent").Replace("/", "");
 
+                    }
+                    else
+                    {
+                        beneficiary.numeroBeneficiareParent = "";
+                    }
                     // Dates de validité
                     if (payload.TryGetProperty("DateEnvoi", out var dateDebutProp) &&
                         DateTime.TryParse(dateDebutProp.GetString(), out var dateDebut))
@@ -203,24 +207,26 @@ namespace OncfConnector.Models
                 }
 
                 // Adresse et ville
-                beneficiary.adresse = payload.GetProperty("Adresse").GetString();
-                if (payload.TryGetProperty("IdVille", out var villeId) &&
-                    villeId.ValueKind == JsonValueKind.Number &&
-                    villeId.TryGetInt32(out var villeIdValue))
-                {
-                    beneficiary.ville = villeIdValue.ToString();
-                }
-
+                beneficiary.ville = "";
+                beneficiary.adresse = "";
+                beneficiary.tel = "";
                 // Contacts
-                beneficiary.email = payload.GetProperty("Email").GetString();
-                beneficiary.tel = NormalizeGsm(payload.GetProperty("GSM").GetString());
+                //    beneficiary.adresse = GetSafeString(payload, "Adresse");
+                //var rawAdresse = GetSafeString(payload, "Adresse");
+                //  beneficiary.adresse = NettoyerAdresse(rawAdresse);
+
+                beneficiary.email = GetSafeString(payload, "Email");
+               // beneficiary.tel = NormalizeGsm(GetSafeString(payload, "GSM"));
 
                 // Pour les ayants droit (conjoint/enfant)
                 if (beneficiary.typeadherent == "2" || beneficiary.typeadherent == "3")
                 {
                     beneficiary.numeroBeneficiareParent = payload.GetProperty("NumeroAdherentParent").GetString()?.Replace("/", "");
                 }
-
+                else
+                {
+                    beneficiary.numeroBeneficiareParent = "";
+                }
                 // Dates de validité
                 if (payload.TryGetProperty("DateEnvoi", out var dateDebutProp) &&
                     DateTime.TryParse(dateDebutProp.GetString(), out var dateDebut))
@@ -269,7 +275,7 @@ namespace OncfConnector.Models
                 }
 
                 // Numéro Bénéficiaire (toujours requis)
-                beneficiary.NumeroBeneficiaire = payload.GetProperty("NumeroAdherent").GetString()?.Replace("/", "");
+                beneficiary.numeroBeneficiaire = payload.GetProperty("NumeroAdherent").GetString()?.Replace("/", "");
 
          
                     return beneficiary;
@@ -299,7 +305,7 @@ namespace OncfConnector.Models
                     return null;
                 }
 
-                beneficiary.NumeroBeneficiaire = payload.GetProperty("NumeroAdherent").GetString()?.Replace("/", "");
+                beneficiary.numeroBeneficiaire = payload.GetProperty("NumeroAdherent").GetString()?.Replace("/", "");
 
                     if (payload.TryGetProperty("DateFinValiditeTitre", out var dateFinValiditeProp) &&
                         DateTime.TryParse(dateFinValiditeProp.GetString(), out var dateFinValidite))
@@ -341,13 +347,40 @@ namespace OncfConnector.Models
         public static string? NormalizeGsm(string? gsm)
         {
             if (string.IsNullOrWhiteSpace(gsm))
-                return null;
+                return "";
 
             gsm = gsm.Trim();
             if (gsm.StartsWith("0"))
                 return "+212 " + gsm.Substring(1);
 
             return gsm;
+        }
+        private static string GetSafeString(JsonElement payload, string propertyName)
+        {
+            if (payload.TryGetProperty(propertyName, out var prop))
+            {
+                if (prop.ValueKind == JsonValueKind.String)
+                    return prop.GetString() ?? ""; // retourne "" si null
+                if (prop.ValueKind == JsonValueKind.Number)
+                    return prop.ToString(); // convertit le nombre en chaîne
+            }
+            return ""; // retourne vide si la propriété n'existe pas ou est nulle
+        }
+        public static string NettoyerAdresse(string input)
+        {
+            if (string.IsNullOrWhiteSpace(input))
+                return string.Empty;
+
+            // Supprimer les accents
+            string normalized = input.Normalize(NormalizationForm.FormD);
+            string sansAccents = new string(normalized
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                .ToArray());
+
+            // Appliquer le regex : lettres, chiffres, espaces, - , . '
+            string nettoyée = Regex.Replace(sansAccents, @"[^a-zA-Z0-9\s\-,.']", "");
+
+            return nettoyée.Trim(); // enlever les espaces début/fin
         }
     }
 }

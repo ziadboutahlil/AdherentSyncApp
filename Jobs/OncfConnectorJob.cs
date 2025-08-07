@@ -12,27 +12,28 @@ using WcfBeneficiaryService.Data;
 using WcfBeneficiaryService.Models;
 using Azure.Core;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Encodings.Web;
 
 namespace AdherentSyncApp.Jobs
 {
     public class OncfConnectorJob
     {
         private readonly IWcfRestClient _wcfRestClient;
-      //  private readonly IWcfRestClientSnapshot _wcfRestClientSnapshot;
+       // private readonly IWcfRestClientSnapshot _wcfRestClientSnapshot;
         private readonly ILogger _logger;
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly AdherentDbContext _context;
         public OncfConnectorJob(
     IWcfRestClient wcfRestClient,
-      IWcfRestClientSnapshot wcfRestClientSnapshot,
+   //   IWcfRestClientSnapshot wcfRestClientSnapshot,
     ILogger<OncfConnectorJob> logger,
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory   ,
     AdherentDbContext context)
         {
           _wcfRestClient = wcfRestClient;
-        //   _wcfRestClientSnapshot = wcfRestClientSnapshot;
+       //    _wcfRestClientSnapshot = wcfRestClientSnapshot;
             _logger = logger;
             _configuration = configuration;
             _httpClientFactory = httpClientFactory;
@@ -41,7 +42,12 @@ namespace AdherentSyncApp.Jobs
 
         public async Task Run(string data)
         {
-            var message = JsonSerializer.Deserialize<SyncMessage>(data, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var jsonOptions = new JsonSerializerOptions
+            {
+                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // Ne pas échapper les caractères non-ASCII
+                PropertyNameCaseInsensitive = true
+            };
+            var message = JsonSerializer.Deserialize<SyncMessage>(data, jsonOptions);
             if (message == null || string.IsNullOrEmpty(message.action))
             {
                 _logger.LogError("Message mal formé ou action absente.");
@@ -130,9 +136,9 @@ namespace AdherentSyncApp.Jobs
                         }
                     };
                         response = await _wcfRestClient.PostAsync<Dictionary<string, object>, AddBeneficiaryResponseWrapper>(
-    "rest/AddBeneficiary", requestPayload);
-                       // Accès aux données
-                       var responseTyped = (AddBeneficiaryResponseWrapper)response;
+    "rest/AddBeneficiary", requestPayload, jsonOptions);
+                        // Accès aux données
+                        var responseTyped = (AddBeneficiaryResponseWrapper)response;
                         var head = responseTyped?.AddBeneficiaryResponse?.head;
                         _logger.LogInformation("Code erreur : {code} - Message : {msg}", head?.errorCode, head?.errorMessage);
 
@@ -140,10 +146,10 @@ namespace AdherentSyncApp.Jobs
                         //                    responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, AddBeneficiaryResponseWrapper>(
                         //"rest/AddBeneficiary", requestPayload);
 
-                        // Accès aux données
-                        //var responseTyped = (AddBeneficiaryResponseWrapper)responsesnapshot;
-                        //var head = responseTyped?.AddBeneficiaryResponse?.head;
-                        //_logger.LogInformation("Code erreur : {code} - Message : {msg}", head?.errorCode, head?.errorMessage);
+                        //                //    Accès aux données
+                        //                   var responseTyped = (AddBeneficiaryResponseWrapper)responsesnapshot;
+                        //                    var head = responseTyped?.AddBeneficiaryResponse?.head;
+                        //                    _logger.LogInformation("Code erreur : {code} - Message : {msg}", head?.errorCode, head?.errorMessage);
 
 
                         break;
@@ -172,7 +178,8 @@ namespace AdherentSyncApp.Jobs
                         }
                     };
                         response = await _wcfRestClient.PostAsync<Dictionary<string, object>, UpdateBeneficiaryResponseWrapper>(
-                            "rest/UpdateBeneficiary", requestPayloadUpdate);
+                            "rest/UpdateBeneficiary", requestPayloadUpdate, jsonOptions);
+               
                         //responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, UpdateBeneficiaryResponseWrapper>(
                         //  "rest/UpdateBeneficiary", requestPayloadUpdate);
 
@@ -203,7 +210,7 @@ namespace AdherentSyncApp.Jobs
                         }
                     };
                         response = await _wcfRestClient.PostAsync<Dictionary<string, object>, DeactivateBeneficiaryResponseWrapper>(
-                           "rest/DeactivateBeneficiary", requestPayloadDeactivate);
+                           "rest/DeactivateBeneficiary", requestPayloadDeactivate, jsonOptions);
                         //responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, DeactivateBeneficiaryResponseWrapper>(
                         //"rest/DeactivateBeneficiary", requestPayloadDeactivate);
                         break;
@@ -232,7 +239,7 @@ namespace AdherentSyncApp.Jobs
                         }
                     };
                         response = await _wcfRestClient.PostAsync<Dictionary<string, object>, ActivateBeneficiaryResponseWrapper>(
-                            "rest/ActivateBeneficiary", requestPayloadActivate);
+                            "rest/ActivateBeneficiary", requestPayloadActivate, jsonOptions);
                         //responsesnapshot = await _wcfRestClientSnapshot.PostAsync<Dictionary<string, object>, ActivateBeneficiaryResponseWrapper>(
                         //   "rest/ActivateBeneficiary", requestPayloadActivate);
                         break;
@@ -328,7 +335,7 @@ namespace AdherentSyncApp.Jobs
                         case "DeactivateBeneficiary":
                             var beneficiaryDeactivate = PayloadConverter.ConvertToOncfBeneficiarydesactivate(message.payload, action, _logger);
                             var beneficiarydes = _context.Beneficiaires_ONCF_ALL
-                              .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryDeactivate.NumeroBeneficiaire);
+                              .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryDeactivate.numeroBeneficiaire);
                             if(beneficiarydes != null)
                             {
                                 beneficiarydes.Situation = "D"; // Désactivation
@@ -339,7 +346,7 @@ namespace AdherentSyncApp.Jobs
                         case "ActivateBeneficiary":
                             var beneficiaryActivate = PayloadConverter.ConvertToOncfBeneficiaryactivate(message.payload, action, _logger);
                             var beneficiaryact = _context.Beneficiaires_ONCF_ALL
-                          .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryActivate.NumeroBeneficiaire);
+                          .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryActivate.numeroBeneficiaire);
                             if (beneficiaryact != null)
                             {
                                 beneficiaryact.Situation = "A"; // Désactivation

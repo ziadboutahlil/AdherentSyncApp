@@ -147,8 +147,8 @@ public class UpdateBeneficiaryRequest
 [DataContract]
 public class DesactivateBeneficiaryBody
 {
-    [DataMember(Name = "NumeroBeneficiaire")]
-    public string NumeroBeneficiaire { get; set; }
+    [DataMember(Name = "numeroBeneficiaire")]
+    public string numeroBeneficiaire { get; set; }
 }
 [DataContract]
 public class DeactivateBeneficiaryRequest
@@ -162,8 +162,8 @@ public class DeactivateBeneficiaryRequest
 [DataContract]
 public class ActivateBeneficiaryBody
 {
-    [DataMember(Name = "NumeroBeneficiaire")]
-    public string NumeroBeneficiaire { get; set; }
+    [DataMember(Name = "numeroBeneficiaire ")]
+    public string numeroBeneficiaire { get; set; }
 
 
     [DataMember(Name = "datefinvalidite")]

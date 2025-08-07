@@ -35,7 +35,7 @@ namespace OncfConnector.Models
             _config = config;
         }
 
-        public async Task<TResponse> PostAsync<TRequest, TResponse>(string relativeUrl, TRequest requestBody)
+        public async Task<TResponse> PostAsync<TRequest, TResponse>(string relativeUrl, TRequest requestBody, JsonSerializerOptions options)
         {
             try
             {
@@ -60,11 +60,14 @@ namespace OncfConnector.Models
             }
             try
             {
-                string json = JsonSerializer.Serialize(requestBody);
+                //string json = JsonSerializer.Serialize(requestBody);
+              //var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var json = JsonSerializer.Serialize(requestBody, options);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
                 var baseUrl = _config["WcfServiceEndpoint"]; 
                 var fullUrl = $"{baseUrl.TrimEnd('/')}/{relativeUrl.TrimStart('/')}";
-                _logger.LogInformation("POST vers {Url} avec corps : {Body}", relativeUrl, json);
+                _logger.LogInformation("POST vers {Url} avec corps : {Body}", relativeUrl, content);
 
                 var response = await _httpClient.PostAsync(fullUrl, content);
                 var responseJson = await response.Content.ReadAsStringAsync();
