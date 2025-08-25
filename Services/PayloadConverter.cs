@@ -35,11 +35,11 @@ namespace OncfConnector.Models
                 beneficiary.nomfr = payload.GetProperty("Nom").GetString()?.TrimStart(); 
                 beneficiary.prenomfr = payload.GetProperty("Prenom").GetString()?.TrimStart(); 
                 beneficiary.nomar = payload.GetProperty("NomArabe").GetString()?.TrimStart(); 
-                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart(); 
+                beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart();
 
                 // Civilite (convertir l'ID en code ONCF si nécessaire)
-                beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
-
+                // beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
+                beneficiary.civilite = payload.GetProperty("CiviliteID").GetString();
                 // Date de naissance
                 if (payload.TryGetProperty("DateNaissance", out var dateNaissanceProp) &&
                     DateTime.TryParse(dateNaissanceProp.GetString(), out var dateNaissance))
@@ -178,8 +178,8 @@ namespace OncfConnector.Models
                 beneficiary.prenomar = payload.GetProperty("PrenomArabe").GetString()?.TrimStart();
 
                 // Civilite (convertir l'ID en code ONCF si nécessaire)
-                beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
-
+                //beneficiary.civilite = GetOncfCiviliteCode(payload.GetProperty("CiviliteID").GetString());
+                beneficiary.civilite = payload.GetProperty("CiviliteID").GetString();
                 // Date de naissance
                 if (payload.TryGetProperty("DateNaissance", out var dateNaissanceProp) &&
                     DateTime.TryParse(dateNaissanceProp.GetString(), out var dateNaissance))
