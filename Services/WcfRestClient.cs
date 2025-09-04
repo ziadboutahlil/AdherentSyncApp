@@ -67,7 +67,7 @@ namespace OncfConnector.Models
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
                 var baseUrl = _config["WcfServiceEndpoint"]; 
                 var fullUrl = $"{baseUrl.TrimEnd('/')}/{relativeUrl.TrimStart('/')}";
-                _logger.LogInformation("POST vers {Url} avec corps : {Body}", relativeUrl, content);
+                _logger.LogInformation("POST vers {Url} avec corps : {Body}", relativeUrl, json);
 
                 var response = await _httpClient.PostAsync(fullUrl, content);
                 var responseJson = await response.Content.ReadAsStringAsync();

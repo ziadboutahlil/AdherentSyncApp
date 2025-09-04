@@ -278,71 +278,46 @@ namespace AdherentSyncApp.Jobs
                             _context.SaveChanges();
                             break;
                         case "UpdateBeneficiary":
-                         var beneficiaryUpdate = PayloadConverter.ConvertToOncfBeneficiaryup(message.payload, action, _logger);
+                            var beneficiaryUpdate = PayloadConverter.ConvertToOncfBeneficiaryup(message.payload, action, _logger);
                             //var beneficiaryup = _context.Beneficiaires_ONCF_ALL
                             //  .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryUpdate.numeroBeneficiaire);
                             var beneficiaryup = _context.Beneficiaires_ONCF_ALL
-    .Where(b => b.NumeroBeneficiaire == beneficiaryUpdate.numeroBeneficiaire)
-    .Select(b => new Beneficiaires_ONCF_ALL
-    {
-        Id = b.Id,
-        NumeroBeneficiaire = b.NumeroBeneficiaire,
-        NumeroIdentite = b.NumeroIdentite,
-        Civilite = b.Civilite,
-        NomFr = b.NomFr,
-        PrenomFr = b.PrenomFr,
-        NomAr = b.NomAr,
-        PrenomAr = b.PrenomAr,
-        Situation = b.Situation,
-        TypeIdentite = b.TypeIdentite,
-        TypeAdherent = b.TypeAdherent,
-        Adresse = b.Adresse,
-        Ville = b.Ville,
-        Email = b.Email,
-        Tel = b.Tel,
-        NumeroBeneficiaireParent = b.NumeroBeneficiaireParent,
-
-        DateNaissance = b.DateNaissance != null ? b.DateNaissance.ToString() : null,
-        DateDebutValidite = b.DateDebutValidite != null ? b.DateDebutValidite.ToString() : null,
-        DateFinValidite = b.DateFinValidite != null ? b.DateFinValidite.ToString() : null
-    })
-    .FirstOrDefault();
+                .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryUpdate.numeroBeneficiaire);
 
                             if (beneficiaryup != null)
                             {
+                                beneficiaryup.NumeroIdentite = beneficiaryUpdate.numeroidentite;
+                                beneficiaryup.Civilite = beneficiaryUpdate.civilite;
+                                beneficiaryup.NomFr = beneficiaryUpdate.nomfr;
+                                beneficiaryup.PrenomFr = beneficiaryUpdate.prenomfr;
+                                beneficiaryup.NomAr = beneficiaryUpdate.nomar;          // attention, NomAr et PrenomAr
+                                beneficiaryup.PrenomAr = beneficiaryUpdate.prenomar;
+                                beneficiaryup.DateNaissance = beneficiaryUpdate.dateNaissance;
+                                beneficiaryup.Adresse = beneficiaryUpdate.adresse;
+                                beneficiaryup.DateDebutValidite = beneficiaryUpdate.dateDebutValidite;
+                                beneficiaryup.DateFinValidite = beneficiaryUpdate.dateFinValidite;
+                                beneficiaryup.Email = beneficiaryUpdate.email;
+                                beneficiaryup.NumeroBeneficiaireParent = beneficiaryUpdate.numeroBeneficiareParent;
+                                beneficiaryup.Tel = beneficiaryUpdate.tel;
+                                beneficiaryup.TypeAdherent = beneficiaryUpdate.typeadherent;
+                                beneficiaryup.TypeIdentite = beneficiaryUpdate.typeidentite;
+                                beneficiaryup.Ville = beneficiaryUpdate.ville;
+                                beneficiaryup.Situation = "A";
 
-                            beneficiaryup.NumeroIdentite = beneficiaryUpdate.numeroidentite;
-                            beneficiaryup.Civilite = beneficiaryUpdate.civilite;
-                            beneficiaryup.NomFr = beneficiaryUpdate.nomfr;
-                            beneficiaryup.PrenomFr = beneficiaryUpdate.prenomfr;
-                            beneficiaryup.NomAr = beneficiaryUpdate.nomfr;
-                            beneficiaryup.PrenomAr = beneficiaryUpdate.prenomfr;
-                            beneficiaryup.DateNaissance = beneficiaryUpdate.dateNaissance;
-                            beneficiaryup.Adresse = beneficiaryUpdate.adresse;
-                            beneficiaryup.DateDebutValidite = beneficiaryUpdate.dateDebutValidite;
-                            beneficiaryup.DateFinValidite = beneficiaryUpdate.dateFinValidite;
-                            beneficiaryup.Email = beneficiaryUpdate.email;
-                            beneficiaryup.NumeroBeneficiaireParent = beneficiaryUpdate.numeroBeneficiareParent;
-                            beneficiaryup.Tel = beneficiaryUpdate.tel;
-                            beneficiaryup.TypeAdherent = beneficiaryUpdate.typeadherent;
-                            beneficiaryup.TypeIdentite = beneficiaryUpdate.typeidentite;
-                            beneficiaryup.Ville = beneficiaryUpdate.ville;
-                            beneficiaryup.Situation = "A";
-                            _context.SaveChanges();
-
+                                _context.SaveChanges(); // maintenant EF sait qu’il doit UPDATE
                             }
                             break;
                         case "DeactivateBeneficiary":
                             var beneficiaryDeactivate = PayloadConverter.ConvertToOncfBeneficiarydesactivate(message.payload, action, _logger);
                             var beneficiarydes = _context.Beneficiaires_ONCF_ALL
                               .FirstOrDefault(b => b.NumeroBeneficiaire == beneficiaryDeactivate.numeroBeneficiaire);
-                            if(beneficiarydes != null)
+                            if (beneficiarydes != null)
                             {
                                 beneficiarydes.Situation = "D"; // Désactivation
                                 _context.SaveChanges();
                             }
 
-                                break;
+                            break;
                         case "ActivateBeneficiary":
                             var beneficiaryActivate = PayloadConverter.ConvertToOncfBeneficiaryactivate(message.payload, action, _logger);
                             var beneficiaryact = _context.Beneficiaires_ONCF_ALL
@@ -355,7 +330,14 @@ namespace AdherentSyncApp.Jobs
                             break;
 
                     }
+
+
                     _logger.LogInformation("Requête WCF réussie pour {Action} : {NumeroAdherent}", action, numeroAdherentProp.GetString());
+                    // iic update job
+
+
+
+                    //
                     var responseMessage = new ResponseMessage
                     {
                         Action = action,

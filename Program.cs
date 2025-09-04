@@ -97,10 +97,12 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
 //    job => job.Run(),
 //    "0 * * * *" // chaque heure
 //);
+
 RecurringJob.AddOrUpdate<EmitterJob>(
-    "EmitterJob", //  nom du job (doit être unique)
+    "EmitterJob", // nom du job (doit être unique)
     job => job.Run(),
-    Cron.Never() //  ne s'exécute jamais automatiquement, uniquement manuellement
+    "00 19 * * *", // CRON : tous les jours à 18h heure maroc
+    TimeZoneInfo.FindSystemTimeZoneById("Romance Standard Time") // Fuseau horaire de Paris
 );
 // Configure middleware
 app.UseRouting();
