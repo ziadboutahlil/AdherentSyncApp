@@ -97,7 +97,21 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
 //    job => job.Run(),
 //    "0 * * * *" // chaque heure
 //);
-
+// pour rendre les desactiver en etat de reactivation a 4h du matin
+RecurringJob.AddOrUpdate<EmitterJob>(
+    "EmitterJob-4h00",
+    job => job.Run(),
+    "0 4 * * *",
+    TimeZoneInfo.FindSystemTimeZoneById("Morocco Standard Time") // fuseau horaire Maroc
+);
+// pour rendre les reactivé en etat de modification a 4h30 du matin
+// Exécution à 04:30 du matin
+RecurringJob.AddOrUpdate<EmitterJob>(
+    "EmitterJob-4h30",
+    job => job.Run(),
+    "30 4 * * *",
+    TimeZoneInfo.FindSystemTimeZoneById("Morocco Standard Time")
+);
 RecurringJob.AddOrUpdate<EmitterJob>(
     "EmitterJob", // nom du job (doit être unique)
     job => job.Run(),

@@ -423,10 +423,21 @@ namespace AdherentSyncApp.Jobs
             }
 
            // BackgroundJob.Enqueue<DeadLetterJob>(job => job.ProcessFailedJob(responseMessage, errorCode, errorDescription));
-            await ProcessFailedJob(responseMessage, errorCode, errorDescription);
+
+
+            try
+            {
+                await ProcessFailedJob(responseMessage, errorCode, errorDescription);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Échec du traitement du job en erreur pour JobId={JobId}, NumeroAdherent={NumeroAdherent}. Conserver dans la dead letter queue.",
+                    responseMessage.JobId, responseMessage.NumeroAdherent);
+                // Ne pas relancer l'exception pour éviter que le job Run soit marqué comme failed
+            }
         }
 
-
+        [AutomaticRetry(Attempts = 0)]
         public async Task ProcessFailedJob(ResponseMessage response, string errorCode, string errorDescription)
         {
             try
