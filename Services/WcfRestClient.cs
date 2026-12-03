@@ -37,27 +37,8 @@ namespace OncfConnector.Models
 
         public async Task<TResponse> PostAsync<TRequest, TResponse>(string relativeUrl, TRequest requestBody, JsonSerializerOptions options)
         {
-            try
-            {
-                var flags = Environment.UserInteractive
-    ? X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.PersistKeySet
-    : X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable;
-
-           
-                var cert = new X509Certificate2(_config["CertificateSettings:Path"], _config["CertificateSettings:Password"],
-                    flags);
-
-
-
-                Console.WriteLine($"Certificat chargé : {cert.Subject}, clé privée présente: {cert.HasPrivateKey}");
-                _logger.LogInformation($"Certificat chargé : {cert.Subject}, clé privée présente: {cert.HasPrivateKey}");
-       
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Erreur chargement certificat : {ex.Message}");
-                _logger.LogInformation($"Erreur chargement certificat : {ex.Message}");
-            }
+            // Le certificat n'est plus rechargé ici à chaque appel : il est chargé une seule fois
+            // dans Program.cs (OncfCertificat) et porté par le handler HttpClient.
             try
             {
                 //string json = JsonSerializer.Serialize(requestBody);

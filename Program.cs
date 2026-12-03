@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Hangfire;
 using Hangfire.SqlServer;
@@ -34,26 +34,30 @@ var configuration = builder.Configuration;
 // Détection de l'environnement
 var isDevelopment = builder.Environment.IsDevelopment();
 builder.Services.AddHttpClient<IWcfRestClientSnapshot, WcfRestClientSnapshot>();
+
+// Certificat client ONCF chargé UNE SEULE FOIS pour toute la vie de l'application.
+// Auparavant le .pfx était réimporté à chaque rotation du handler HttpClient (toutes les 2 min)
+// et à chaque appel WCF : écritures répétées dans MachineKeys => "Accès refusé" intermittent.
+// Pas de Lazy<T> : il garderait l'exception en cache ; ici un échec est retenté au prochain handler.
+X509Certificate2? certificatOncf = null;
+var verrouCertificat = new object();
+X509Certificate2 CertificatOncf()
+{
+    lock (verrouCertificat)
+        return certificatOncf ??= OncfCertificat.Charger(configuration, isDevelopment);
+}
+
 builder.Services.AddHttpClient<IWcfRestClient, WcfRestClient>(client =>
 {
     client.BaseAddress = new Uri(configuration["WcfServiceEndpoint"]);
 })
+// Le certificat ne change pas : inutile de recréer la connexion TLS toutes les 2 minutes.
+.SetHandlerLifetime(TimeSpan.FromMinutes(30))
 .ConfigurePrimaryHttpMessageHandler(() =>
 {
     var handler = new HttpClientHandler();
 
-    // Choix des flags selon l'environnement
-    var flags = isDevelopment
-        ? X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.PersistKeySet
-        : X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable;
-
-    // Charger le certificat
-    var cert = new X509Certificate2(
-        configuration["CertificateSettings:Path"],
-        configuration["CertificateSettings:Password"],
-        flags);
-
-    handler.ClientCertificates.Add(cert);
+    handler.ClientCertificates.Add(CertificatOncf());
 
     // Facultatif : accepter tous les certificats serveur (à désactiver en prod)
     handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
@@ -65,6 +69,28 @@ builder.Services.AddControllers();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<EmitterJob>();
 builder.Services.AddScoped<OncfConnectorJob>();
+
+// ---- Connecteur WAFA ASSURANCE ----
+HttpMessageHandler CreerHandlerWafa()
+{
+    var handler = new HttpClientHandler();
+    // À n'activer qu'en recette si WAFA utilise un certificat auto-signé.
+    if (bool.TryParse(configuration["Wafa:AcceptAnyServerCertificate"], out var accepterTout) && accepterTout)
+        handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+    return handler;
+}
+builder.Services.AddSingleton<AdherentSyncApp.Services.Wafa.IWafaTokenProvider, AdherentSyncApp.Services.Wafa.WafaTokenProvider>();
+builder.Services.AddHttpClient(AdherentSyncApp.Services.Wafa.WafaTokenProvider.HttpClientName)
+    .ConfigurePrimaryHttpMessageHandler(CreerHandlerWafa);
+builder.Services.AddHttpClient<AdherentSyncApp.Services.Wafa.IWafaApiClient, AdherentSyncApp.Services.Wafa.WafaApiClient>(client =>
+{
+    var baseUrl = configuration["Wafa:BaseUrl"];
+    if (!string.IsNullOrWhiteSpace(baseUrl))
+        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"); // "/" final requis pour les chemins relatifs
+    client.Timeout = TimeSpan.FromSeconds(int.TryParse(configuration["Wafa:TimeoutSeconds"], out var t) && t > 0 ? t : 60);
+})
+.ConfigurePrimaryHttpMessageHandler(CreerHandlerWafa);
+builder.Services.AddScoped<WafaConnectorJob>();
 
 //builder.Services.AddScoped<SyncStatusUpdaterJob>();
 //builder.Services.AddScoped<DeadLetterJob>();
@@ -92,32 +118,23 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
     DashboardTitle = "Tableau de bord Hangfire",
     Authorization = new[] { new Hangfire.Dashboard.LocalRequestsOnlyAuthorizationFilter() } // 👈 uniquement accessible en local
 });
-//RecurringJob.AddOrUpdate<EmitterJob>(
-//    "EmitterJob",
-//    job => job.Run(),
-//    "0 * * * *" // chaque heure
-//);
-// pour rendre les desactiver en etat de reactivation a 4h du matin
+// Deux connecteurs seulement dans Hangfire (Recurring jobs) : ONCF et WAFA.
+// Les anciennes entrées "EmitterJob" et "EmitterJob-4h00" sont retirées du stockage.
+RecurringJob.RemoveIfExists("EmitterJob");
+RecurringJob.RemoveIfExists("EmitterJob-4h00");
+
 RecurringJob.AddOrUpdate<EmitterJob>(
-    "EmitterJob-4h00",
-    job => job.Run(),
-    "0 4 * * *",
-    TimeZoneInfo.FindSystemTimeZoneById("Morocco Standard Time") // fuseau horaire Maroc
-);
-// pour rendre les reactivé en etat de modification a 4h30 du matin
-// Exécution à 04:30 du matin
+    "ONCF",
+    job => job.RunOncf(),
+    "0 4 * * *",                                   // chaque jour à 4h
+    TimeZoneInfo.FindSystemTimeZoneById("Morocco Standard Time"));
+
 RecurringJob.AddOrUpdate<EmitterJob>(
-    "EmitterJob-4h30",
-    job => job.Run(),
-    "30 4 * * *",
-    TimeZoneInfo.FindSystemTimeZoneById("Morocco Standard Time")
-);
-RecurringJob.AddOrUpdate<EmitterJob>(
-    "EmitterJob", // nom du job (doit être unique)
-    job => job.Run(),
-    "00 19 * * *", // CRON : tous les jours à 18h heure maroc
-    TimeZoneInfo.FindSystemTimeZoneById("Romance Standard Time") // Fuseau horaire de Paris
-);
+    "WAFA",
+    job => job.RunWafa(),
+    "0 4 * * *",                                   // chaque jour à 4h
+    TimeZoneInfo.FindSystemTimeZoneById("Morocco Standard Time"));
+
 // Configure middleware
 app.UseRouting();
 app.UseAuthorization();
