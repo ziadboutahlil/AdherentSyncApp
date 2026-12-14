@@ -195,7 +195,8 @@ namespace AdherentSyncApp.Services.Wafa
             if (estEnfant)
             {
                 corps.referenceExterneConjoint = c.RefConjoint;
-                corps.typeEnfant = TypeEnfant(c.P);
+                // Modification : typeEnfant n'est envoyé que s'il est renseigné (sinon WAFA garde sa valeur).
+                corps.typeEnfant = TypeEnfantSiRenseigne(c.P);
                 corps.dateDebutScolarite = DateWafa(c.P, "DateDebutScolarite");
                 corps.dateFinScolarite = DateWafa(c.P, "DateFinScolarite");
             }
@@ -341,6 +342,13 @@ namespace AdherentSyncApp.Services.Wafa
             if (v.Contains("ADOPT")) return "ADOPTE";
             if (v.Contains("MORT")) return "MORT_NE";
             return "NORMAL";
+        }
+
+        /// <summary>Type d'enfant pour une modification : null si aucune information (WAFA conserve la valeur existante).</summary>
+        private static string? TypeEnfantSiRenseigne(JsonElement p)
+        {
+            if (Indicateur(p, "Handicape") == 1) return "HANDICAPE";
+            return Normaliser(Texte(p, "TypeEnfant")).Length == 0 ? null : TypeEnfant(p);
         }
 
         private static int VeufDepuisSituation(JsonElement p) =>
