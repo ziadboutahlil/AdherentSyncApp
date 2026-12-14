@@ -101,6 +101,7 @@ namespace AdherentSyncApp.Services.Wafa
             // Champs null = non transmis : WAFA conserve la valeur existante (règle de gestion UC04).
             var corps = new WafaModificationAdherent
             {
+                referenceExterneAdherent = reference,
                 dateNaissance = DateWafa(c.P, "DateNaissance"),
                 sexe = Sexe(c.P),
                 telephone = Telephone(c.P),
@@ -110,7 +111,7 @@ namespace AdherentSyncApp.Services.Wafa
                 rib = Rib(c.P),
                 email = Texte(c.P, "Email")
             };
-            return new WafaRequete { Operation = "ModificationAdherent", Methode = HttpMethod.Put, Chemin = $"adherents/{Uri.EscapeDataString(reference)}", Corps = corps };
+            return new WafaRequete { Operation = "ModificationAdherent", Methode = HttpMethod.Put, Chemin = "adherents", Corps = corps };
         }
 
         private static WafaRequete RadiationAdherent(Contexte c)
@@ -122,7 +123,7 @@ namespace AdherentSyncApp.Services.Wafa
                 codeMotif = c.Requis("codeMotif", Motif(c.P, "MotifRadiation", MotifsRadiationAdherent))
             };
             c.VerifierChampsRequis();
-            return new WafaRequete { Operation = "RadiationAdherent", Methode = HttpMethod.Put, Chemin = $"adherents/{Uri.EscapeDataString(corps.referenceExterneAdherent)}/radiation", Corps = corps };
+            return new WafaRequete { Operation = "RadiationAdherent", Methode = HttpMethod.Put, Chemin = "adherents/radiation", Corps = corps };
         }
 
         private static WafaRequete ReconductionAdherent(Contexte c)
@@ -136,7 +137,7 @@ namespace AdherentSyncApp.Services.Wafa
                 secteur = c.Requis("secteur", Secteur(c.P))
             };
             c.VerifierChampsRequis();
-            return new WafaRequete { Operation = "ReconductionAdherent", Methode = HttpMethod.Put, Chemin = $"adherents/{Uri.EscapeDataString(corps.referenceExterneAdherent)}/reconduction", Corps = corps };
+            return new WafaRequete { Operation = "ReconductionAdherent", Methode = HttpMethod.Put, Chemin = "adherents/reconduction", Corps = corps };
         }
 
         // ---------------------------------------------------------------- Bénéficiaire (conjoint / enfant)
@@ -166,6 +167,7 @@ namespace AdherentSyncApp.Services.Wafa
             {
                 corps.veuf = Veuf(c.P);
                 corps.cin = Texte(c.P, "CIN");
+                corps.telephone = Telephone(c.P);
                 corps.rib = Rib(c.P);
                 corps.email = Texte(c.P, "Email");
             }
@@ -174,7 +176,7 @@ namespace AdherentSyncApp.Services.Wafa
             {
                 Operation = estEnfant ? "CreationBeneficiaireEnfant" : "CreationBeneficiaireConjoint",
                 Methode = HttpMethod.Post,
-                Chemin = $"adherents/{Uri.EscapeDataString(corps.referenceExterneAdherent)}/beneficiaires",
+                Chemin = "adherents/beneficiaires",
                 Corps = corps
             };
         }
@@ -187,6 +189,8 @@ namespace AdherentSyncApp.Services.Wafa
             c.VerifierChampsRequis();
             var corps = new WafaModificationBeneficiaire
             {
+                referenceExterneAdherent = refAdh,
+                referenceExterneBeneficiaire = refBenef,
                 nom = Texte(c.P, "Nom"),
                 prenom = Texte(c.P, "Prenom"),
                 dateNaissance = DateWafa(c.P, "DateNaissance"),
@@ -203,6 +207,7 @@ namespace AdherentSyncApp.Services.Wafa
             else
             {
                 corps.cin = Texte(c.P, "CIN");
+                corps.telephone = Telephone(c.P);
                 corps.veuf = Indicateur(c.P, "Veuf");
                 corps.rib = Rib(c.P);
                 corps.email = Texte(c.P, "Email");
@@ -211,7 +216,7 @@ namespace AdherentSyncApp.Services.Wafa
             {
                 Operation = estEnfant ? "ModificationBeneficiaireEnfant" : "ModificationBeneficiaireConjoint",
                 Methode = HttpMethod.Put,
-                Chemin = $"adherents/{Uri.EscapeDataString(refAdh)}/beneficiaires/{Uri.EscapeDataString(refBenef)}",
+                Chemin = "adherents/beneficiaires",
                 Corps = corps
             };
         }
@@ -222,6 +227,7 @@ namespace AdherentSyncApp.Services.Wafa
             var refAdh = c.Requis("referenceExterneAdherent", c.RefParent);
             var corps = new WafaRadiationBeneficiaire
             {
+                referenceExterneAdherent = refAdh,
                 referenceExterneBeneficiaire = c.Requis("referenceExterneBeneficiaire", c.RefPersonne),
                 dateRadiation = c.Requis("dateRadiation", DateRadiation(c.P)),
                 codeMotif = c.Requis("codeMotif", Motif(c.P, "MotifRadiation", estEnfant ? MotifsRadiationEnfant : MotifsRadiationConjoint)),
@@ -233,7 +239,7 @@ namespace AdherentSyncApp.Services.Wafa
             {
                 Operation = estEnfant ? "RadiationBeneficiaireEnfant" : "RadiationBeneficiaireConjoint",
                 Methode = HttpMethod.Put,
-                Chemin = $"adherents/{Uri.EscapeDataString(refAdh)}/beneficiaires/{Uri.EscapeDataString(corps.referenceExterneBeneficiaire)}/radiation",
+                Chemin = "adherents/beneficiaires/radiation",
                 Corps = corps
             };
         }
@@ -244,6 +250,7 @@ namespace AdherentSyncApp.Services.Wafa
             var refAdh = c.Requis("referenceExterneAdherent", c.RefParent);
             var corps = new WafaReconductionBeneficiaire
             {
+                referenceExterneAdherent = refAdh,
                 referenceExterneBeneficiaire = c.Requis("referenceExterneBeneficiaire", c.RefPersonne),
                 dateReconduction = c.Requis("dateReconduction", DateReconduction(c.P)),
                 codeMotif = c.Requis("codeMotif", Motif(c.P, "MotifReconduction", MotifsReconductionBeneficiaire)),
@@ -256,7 +263,7 @@ namespace AdherentSyncApp.Services.Wafa
             {
                 Operation = estEnfant ? "ReconductionBeneficiaireEnfant" : "ReconductionBeneficiaireConjoint",
                 Methode = HttpMethod.Put,
-                Chemin = $"adherents/{Uri.EscapeDataString(refAdh)}/beneficiaires/{Uri.EscapeDataString(corps.referenceExterneBeneficiaire)}/reconduction",
+                Chemin = "adherents/beneficiaires/reconduction",
                 Corps = corps
             };
         }

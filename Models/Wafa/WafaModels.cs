@@ -23,9 +23,10 @@ namespace AdherentSyncApp.Models.Wafa
         public string? email { get; set; }
     }
 
-    /// <summary>PUT /adherents/{referenceExterneAdherent} (aucun champ obligatoire)</summary>
+    /// <summary>PUT /adherents (v11 : referenceExterneAdherent obligatoire dans le corps)</summary>
     public class WafaModificationAdherent
     {
+        public string referenceExterneAdherent { get; set; } = "";
         public string? dateNaissance { get; set; }
         public string? sexe { get; set; }
         public string? telephone { get; set; }
@@ -36,7 +37,7 @@ namespace AdherentSyncApp.Models.Wafa
         public string? email { get; set; }
     }
 
-    /// <summary>PUT /adherents/{ref}/radiation</summary>
+    /// <summary>PUT /adherents/radiation</summary>
     public class WafaRadiationAdherent
     {
         public string referenceExterneAdherent { get; set; } = "";
@@ -44,7 +45,7 @@ namespace AdherentSyncApp.Models.Wafa
         public string codeMotif { get; set; } = "";       // MUTATION, DECES, DEPART, SORTIE, ERREUR_CREATION, DOUBLE_CREATION
     }
 
-    /// <summary>PUT /adherents/{ref}/reconduction</summary>
+    /// <summary>PUT /adherents/reconduction</summary>
     public class WafaReconductionAdherent
     {
         public string referenceExterneAdherent { get; set; } = "";
@@ -54,7 +55,7 @@ namespace AdherentSyncApp.Models.Wafa
     }
 
     /// <summary>
-    /// POST /adherents/{ref}/beneficiaires. Schéma choisi par typeBeneficiaire :
+    /// POST /adherents/beneficiaires. Schéma choisi par typeBeneficiaire :
     ///  - CONJOINT : veuf obligatoire ; cin, rib, email facultatifs ;
     ///  - ENFANT   : referenceExterneConjoint et typeEnfant obligatoires ; scolarité facultative.
     /// </summary>
@@ -72,6 +73,7 @@ namespace AdherentSyncApp.Models.Wafa
         // Conjoint
         public int? veuf { get; set; }
         public string? cin { get; set; }
+        public string? telephone { get; set; }
         public string? rib { get; set; }
         public string? email { get; set; }
 
@@ -83,12 +85,15 @@ namespace AdherentSyncApp.Models.Wafa
     }
 
     /// <summary>
-    /// PUT /adherents/{ref}/beneficiaires/{refBeneficiaire} (aucun champ obligatoire).
-    /// Conjoint : cin, nom, prenom, dateNaissance, sexe, veuf, rib, email.
+    /// PUT /adherents/beneficiaires. referenceExterneAdherent et referenceExterneBeneficiaire obligatoires dans le corps.
+    /// Conjoint : cin, nom, prenom, dateNaissance, sexe, veuf, rib, email, telephone.
     /// Enfant : referenceExterneConjoint, nom, prenom, dateNaissance, sexe, typeEnfant, scolarité.
     /// </summary>
     public class WafaModificationBeneficiaire
     {
+        public string referenceExterneAdherent { get; set; } = "";
+        public string referenceExterneBeneficiaire { get; set; } = "";
+        public string? telephone { get; set; }
         public string? cin { get; set; }
         public int? veuf { get; set; }
         public string? nom { get; set; }
@@ -103,18 +108,20 @@ namespace AdherentSyncApp.Models.Wafa
         public string? dateFinScolarite { get; set; }
     }
 
-    /// <summary>PUT /adherents/{ref}/beneficiaires/{refBeneficiaire}/radiation</summary>
+    /// <summary>PUT /adherents/beneficiaires/radiation</summary>
     public class WafaRadiationBeneficiaire
     {
+        public string referenceExterneAdherent { get; set; } = "";
         public string referenceExterneBeneficiaire { get; set; } = "";
         public string dateRadiation { get; set; } = "";
         public string codeMotif { get; set; } = "";       // conjoint : ERREUR_CREATION, DECES, DIVORCE ; enfant : ERREUR_CREATION, DECES
         public int? veuf { get; set; }                    // obligatoire pour un conjoint, absent pour un enfant
     }
 
-    /// <summary>PUT /adherents/{ref}/beneficiaires/{refBeneficiaire}/reconduction</summary>
+    /// <summary>PUT /adherents/beneficiaires/reconduction</summary>
     public class WafaReconductionBeneficiaire
     {
+        public string referenceExterneAdherent { get; set; } = "";
         public string referenceExterneBeneficiaire { get; set; } = "";
         public string? referenceExterneConjoint { get; set; } // obligatoire pour un enfant
         public string dateReconduction { get; set; } = "";
