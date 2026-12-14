@@ -94,10 +94,6 @@ namespace AdherentSyncApp.Services.Wafa
         {
             var reference = c.Requis("referenceExterneAdherent", c.RefPersonne);
             c.VerifierChampsRequis();
-            // Le secteur n'est envoyé qu'avec sa date de changement : un secteur inchangé fait rejeter
-            // toute la modification par WAFA (DIM_PTN_026). AdherentSqlApi ne fournit la date que si le secteur a changé.
-            var dateSecteur = DateWafa(c.P, "DateModificationSecteur");
-            var secteur = dateSecteur != null ? Secteur(c.P) : null;
             // Champs null = non transmis : WAFA conserve la valeur existante (règle de gestion UC04).
             var corps = new WafaModificationAdherent
             {
@@ -106,8 +102,8 @@ namespace AdherentSyncApp.Services.Wafa
                 sexe = Sexe(c.P),
                 telephone = Telephone(c.P),
                 grade = Grade(c.P),
-                secteur = secteur,
-                dateModificationSecteur = secteur != null ? dateSecteur : null,
+                secteur = Secteur(c.P),
+                dateModificationSecteur = DateWafa(c.P, "DateModificationSecteur"),
                 rib = Rib(c.P),
                 email = Texte(c.P, "Email")
             };
